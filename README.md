@@ -49,11 +49,12 @@ GitHub 这边已经就绪：仓库已创建，GitHub Pages 已开启（`main` �
 2. SQL Editor → 粘贴 `supabase/schema.sql` 全文 → Run（建表、权限、照片存储桶）。
 3. Authentication → Users → Add user：填自己的邮箱和密码（这就是你的管理账号）。
    建议在 Authentication → Sign In / Providers → Email 里关掉「Allow new users to sign up」，防止别人注册。
-4. Project Settings → API，复制 Project URL 和 anon public key，填进 `assets/config.js`：
+4. Project Settings → API，复制 Project URL 和 anon public key（新版控制台也可能显示为 publishable key），填进 `assets/config.js`：
    ```js
    SUPABASE_URL: 'https://xxxx.supabase.co',
    SUPABASE_ANON_KEY: 'eyJ...',
    ```
+   **URL 只填 `https://xxxx.supabase.co`，不要带 `/rest/v1/` 或末尾斜杠。**
 5. 提交并推送，GitHub Pages 自动更新。打开站点，右上角出现「已连接 Supabase」即可。
 
 anon key 放在公开仓库里是安全的：真正的权限由数据库的行级安全策略（RLS）控制，匿名用户只能读。
