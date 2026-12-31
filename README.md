@@ -4,8 +4,10 @@
 
 - 收藏方向：1:400 客机模型为主，1:72 军机模型为辅
 - 形态：响应式网站（手机浏览器可「添加到主屏幕」当 App 用），GitHub Pages 托管
+- 界面：蓝天白云航空风（纯 CSS/SVG，无外部图片、无外部字体）
 - 成本：0 元（GitHub Pages + Supabase 免费额度）
 - 状态：**v1 已完成**，默认运行在「本地演示模式」；接入 Supabase 后即可正式使用
+- 线上地址：<https://bryanhw.github.io/plane-model-archive/>
 
 ---
 
@@ -28,7 +30,20 @@
 直接打开 `index.html`，或在仓库目录执行 `python -m http.server 8000` 后访问 `http://127.0.0.1:8000`。
 此时是**本地演示模式**：带 3 条演示数据，全部操作可用，但数据只存在当前浏览器里。
 
-### 2.2 接入 Supabase（正式使用，5 步）
+### 2.2 需要你亲手做的（约 10 分钟）
+
+GitHub 这边已经就绪：仓库已创建，GitHub Pages 已开启（`main` 分支 / 根目录），站点可直接访问。剩下的主要是 Supabase 的账号级操作：
+
+- [ ] 在 [Supabase](https://supabase.com) 新建一个免费项目（选个离你近的区域）
+- [ ] SQL Editor → 粘贴 `supabase/schema.sql` 全文 → Run
+- [ ] Authentication → Users → Add user，创建你自己的管理员邮箱和密码
+- [ ] Authentication → Sign In / Providers → Email，关闭「Allow new users to sign up」
+- [ ] Project Settings → API，复制 Project URL 和 anon public key，填进 `assets/config.js` 并提交
+- [ ] 可选：启用保活 workflow（见 2.4），并添加两个 Actions Secrets
+
+如果暂时不想碰 Supabase，网站仍然能打开：此时是本地演示模式，只能在自己这台浏览器里试玩。
+
+### 2.3 接入 Supabase（正式使用，5 步）
 
 1. 在 [Supabase](https://supabase.com) 新建免费项目。
 2. SQL Editor → 粘贴 `supabase/schema.sql` 全文 → Run（建表、权限、照片存储桶）。
@@ -43,12 +58,12 @@
 
 anon key 放在公开仓库里是安全的：真正的权限由数据库的行级安全策略（RLS）控制，匿名用户只能读。
 
-### 2.3 保活（可选）
+### 2.4 保活（可选）
 
 Supabase 免费项目 **7 天无访问会被暂停**（在控制台点一下即可恢复）。站点有访客时本身就算活跃；想让它一直在线，可以在仓库里加一个每天访问一次数据接口的 GitHub Actions 定时任务：
 
-- 本地已有现成文件 `.github/workflows/keepalive.yml`（**尚未推送到仓库**：GitHub 要求 token 具备 `workflow` 权限才能写入该目录）。
-- 启用方式二选一：在 GitHub 网页上新建这个文件（内容复制本地那份），或本地执行 `gh auth refresh -s workflow` 后再推送。
+- 模板在 `docs/keepalive.yml`。它没有自动放进 `.github/workflows/`，因为 GitHub 要求 token 具备 `workflow` 权限才能写入该目录，当前登录的 `gh` 没有这个权限。
+- 启用方式：在 GitHub 网页上新建 `.github/workflows/keepalive.yml`，内容复制 `docs/keepalive.yml`；或者本地执行 `gh auth refresh -s workflow` 后，把模板复制到 `.github/workflows/` 再推送。
 - 启用后在仓库 Settings → Secrets and variables → Actions 添加 `SUPABASE_URL`、`SUPABASE_ANON_KEY`（与 `config.js` 相同）。公开仓库的 Actions 免费。
 
 ---
@@ -62,6 +77,11 @@ Supabase 免费项目 **7 天无访问会被暂停**（在控制台点一下即�
 - 录入时比例、厂商都有预设下拉，也**可以直接手输**；预设改 `assets/presets.js` 即可
 - 统计：总数、各比例数量、特殊涂装数量
 - 导出 JSON 备份（不含照片文件，只含照片路径）
+
+### 界面与免责声明
+
+- 蓝天白云航空风：蓝白渐变头部、云朵插画、白色筛选面板、圆角卡片；全部用 CSS 和内联 SVG 实现，不引入外部图片和字体，不增加成本。
+- 页脚已加入免责声明：非官方关联、商标与知识产权归属、照片和文字由收藏者提供、信息仅供参考、公开数据提示；侵权联系入口指向 GitHub Issues。
 
 ### 字段
 
@@ -155,7 +175,7 @@ vendor/supabase.js            Supabase 客户端（本地副本，不依赖 CDN�
 supabase/schema.sql           建表、RLS 策略、照片存储桶
 docs/brands-airliners.md      客机厂商核查版清单
 docs/brands-military.md       军机厂商核查版清单
-.github/workflows/keepalive.yml  防止 Supabase 免费项目休眠（本地已有，尚未推送）
+docs/keepalive.yml            保活 workflow 模板（复制到 .github/workflows/ 后启用）
 ```
 
 无构建步骤、无依赖安装：改完文件直接提交即可。

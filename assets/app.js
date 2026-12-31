@@ -75,6 +75,22 @@
     sel.value = cur;
   }
 
+  function fillCategorySelect(sel, categories, allLabel) {
+    const cur = sel.value;
+    sel.innerHTML = '';
+    if (allLabel) {
+      const o = document.createElement('option');
+      o.value = ''; o.textContent = allLabel;
+      sel.appendChild(o);
+    }
+    categories.forEach((c) => {
+      const o = document.createElement('option');
+      o.value = c.id; o.textContent = c.name;
+      sel.appendChild(o);
+    });
+    if (Array.from(sel.options).some((o) => o.value === cur)) sel.value = cur;
+  }
+
   function brandsForCategory(cat) {
     const list = (P.brands[cat] || []).concat(P.brands.other || []);
     const seen = new Set();
@@ -115,8 +131,8 @@
   }
 
   function renderFilters() {
-    const cats = P.categories.map((c) => c.id).filter((id) => models.some((m) => m.category === id));
-    fillSelect($('f-category'), cats, '全部类别');
+    const cats = P.categories.filter((c) => models.some((m) => m.category === c.id));
+    fillCategorySelect($('f-category'), cats, '全部类别');
     const scales = P.scales.concat(uniqueValues('scale')).filter((v, i, a) => a.indexOf(v) === i)
       .sort((a, b) => scaleValue(a) - scaleValue(b));
     fillSelect($('f-scale'), scales, '全部比例');
@@ -284,7 +300,7 @@
     pendingPhoto = null;
     $('form-title').textContent = model ? '编辑藏品' : '新增藏品';
     $('form-id').value = model ? model.id : '';
-    fillSelect($('form-category'), P.categories.map((c) => c.id), '');
+    fillCategorySelect($('form-category'), P.categories, '');
     $('form-category').value = model ? model.category : 'airliner';
     $('form-scale').value = model ? (model.scale || '') : '';
     $('form-brand').value = model ? (model.brand || '') : '';
@@ -426,7 +442,7 @@
     } else {
       banner.hidden = true;
     }
-    $('footer-note').textContent = 'plane-model-archive · v1';
+    $('footer-note').textContent = 'v1 · 个人收藏记录';
   }
 
   async function onLogin(e) {
