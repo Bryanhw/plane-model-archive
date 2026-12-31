@@ -1,172 +1,169 @@
 # plane-model-archive
 
-个人飞机模型藏品档案库：记录每一架收藏的比例、厂商、航司、注册号、涂装、故事和照片。
+个人飞机模型藏品档案：记录每一架的比例、厂商、机型、航司、注册号、涂装、故事和包装盒照片。
 
 - 收藏方向：1:400 客机模型为主，1:72 军机模型为辅
-- 目标：界面简洁清晰，录入快，成本尽量为零
-- 当前阶段：**仅调研与方案，尚未开始写代码**
+- 形态：响应式网站（手机浏览器可「添加到主屏幕」当 App 用），GitHub Pages 托管
+- 成本：0 元（GitHub Pages + Supabase 免费额度）
+- 状态：**v1 已完成**，默认运行在「本地演示模式」；接入 Supabase 后即可正式使用
 
 ---
 
-## 1. 调研：同类项目现状
+## 1. 已定决策
 
-调研时间 2026-12-31。以下结论来自各项目公开页面 / README 原文，**没有逐个部署运行验证**，成熟度按公开信息判断。
-
-### 1.1 社区型数据库（重型，不适合直接照搬）
-
-| 项目 | 形态 | 特点 | 借鉴 / 局限 |
-|---|---|---|---|
-| [MADB (Model Aircraft Database)](https://www.modelaircraftdatabase.com/about/database) | 网站 + iOS/Android App | 社区共建的压铸飞机模型目录；按航司、机型、品牌、涂装搜索；可拍照匹配目录；可管理收藏、心愿单、待售 | **字段定义最值得参考**：Scale / Brand / Series / Item Number / Operator / Registration / Name。区分 Brand（营销品牌）、Series（子系列）、Commission（航司或零售商委托款）。App 仅限付费高级会员使用 |
-| [hobbyDB](https://www.hobbydb.com/help/about-hobbydb/an-introduction) | 网站 | 通用收藏品数据库 + 市场，覆盖模型车、吉他、家具等 | 字段按"商品条目"设计，飞机专用信息（注册号、涂装）不突出；太重 |
-
-### 1.2 个人自建项目（最接近本项目需求）
-
-| 项目 | 技术栈 | 值得借鉴的做法 | 需要避开的坑 |
-|---|---|---|---|
-| [NeFlben/Aero（Hangar）](https://github.com/NeFlben/Aero) | Next.js + TypeScript + Drizzle + PostgreSQL（本地 PGlite），照片存 Vercel Blob | 1. **预设参考数据 + 用户自有条目分离**：航司、机型、厂商是公共字典；用户条目保存快照，改字段不影响公共数据<br>2. 收藏与心愿单共用一张表，用状态区分<br>3. 上传图片用 sharp **重编码、剥掉 EXIF/GPS**<br>4. 拍包装盒照片在浏览器本地做 OCR + 条码识别，**不需要任何付费 API**<br>5. PWA，可装到手机桌面、可离线<br>6. 目录数据故意留空，货号/注册号不允许猜测 | 功能偏全（多用户、审核、汇率、条码），对本项目偏重 |
-| [markt1600/planetracker（Ethan's Hangar）](https://github.com/markt1600/planetracker) | Next.js + Vercel + Vercel Blob | 1. **目录（约 9300 款，来自零售商数据）与个人藏品分开存储**<br>2. 藏品照片独立存放并关联到型号<br>3. 有统计和"每架一个展位"的 3D 视图 | 用 Claude 视觉模型识别照片，需 API Key，**有持续成本**；无口令保护时任何人可改数据 |
-| [zz0320/plane-spotter-bot](https://github.com/zz0320/plane-spotter-bot) | Telegram Bot + SQLite + 视觉模型 | 字段清单贴合实际：厂牌、比例、航司、机型、注册号、涂装、货号、盒况；自动去重 | 依赖 Telegram 与视觉模型，录入链路对国内网络不友好 |
-| [19703328985-coder/real-hh-mm（HANGAR 022）](https://github.com/19703328985-coder/real-hh-mm) | 中文个人项目 | 中文语境下的字段最接近需求：自动收藏编号、购买日期/地点/价格、飞机/涂装介绍、**收藏故事**、特别收藏标记；多图自动压缩；按制造商和型号自动整理成图鉴 | 与 3D 地球等其它功能耦合，不是独立项目 |
-
-### 1.3 论坛里的"土办法"（说明真实需求）
-
-- [Diecast Aircraft Forum：1:400 收藏表格](https://www.diecastaircraftforum.com/1-400-scale-model-aircraft/11744-spreadsheet-update-time-again.html)：老玩家用 Excel 维护，字段为 厂商 / 航司 / 机体制造商 / 机型 / 注册号 / 备注（特殊涂装等）/ 发布日期 / 产量 / 货号，加上 购入来源 / 购入价格 / 购入日期。
-- [Model Airliner Forum：如何编目你的收藏](https://modelairlinerforum.com/threads/how-do-you-catalog-your-models-do-you-start-to-forget-some-models-you-have-with-the-growing-of-your-fleet.3926/)：多数人用 Excel + MADB 组合；也有人按航司、机型、厂商分三本手写册。
-
-### 1.4 调研结论
-
-1. **没有现成可直接用的方案**。社区库（MADB、hobbyDB）是"商品目录"视角，字段多、会员付费、无法完全自定义；个人自建项目都是别人为自己的收藏写的，字段和部署方式绑定了作者的习惯。
-2. **真正需要的是"私人档案 + 少量预设"**：预设只用来加速录入（比例、厂商），其余字段自由填写；不需要社区、不需要市场、不需要价格追踪。
-3. **值得直接抄的三个设计**：
-   - 预设字典与藏品数据分离（来自 Hangar）
-   - 图片上传后重编码压缩、去掉 EXIF（来自 Hangar）
-   - 目录 / 藏品分离，不引入外部商品数据（来自 Ethan's Hangar）
-4. **需要主动避开的两件事**：调用付费视觉/OCR API 做识别；把照片原图直接堆进存储（成本和流量都会失控，见第 4 节）。
+| 问题 | 决定 |
+|---|---|
+| 形态 | 网站，不做小程序（个人主体备案链路长、类目受限） |
+| 数据可见性 | 公开可读；只有登录账号能新增 / 编辑 / 删除 |
+| 照片 | 每架**一张包装盒照片**；上传前在浏览器压缩，不保存原图 |
+| 厂商预设 | 按调研结果扩充，见 `assets/presets.js` 与 `docs/` |
+| Excel 导入 | v1 不做 |
 
 ---
 
-## 2. 需求整理
+## 2. 怎么用
 
-| # | 需求 | 落地方案 |
+### 2.1 先看效果（不需要任何配置）
+
+直接打开 `index.html`，或在仓库目录执行 `python -m http.server 8000` 后访问 `http://127.0.0.1:8000`。
+此时是**本地演示模式**：带 3 条演示数据，全部操作可用，但数据只存在当前浏览器里。
+
+### 2.2 接入 Supabase（正式使用，5 步）
+
+1. 在 [Supabase](https://supabase.com) 新建免费项目。
+2. SQL Editor → 粘贴 `supabase/schema.sql` 全文 → Run（建表、权限、照片存储桶）。
+3. Authentication → Users → Add user：填自己的邮箱和密码（这就是你的管理账号）。
+   建议在 Authentication → Sign In / Providers → Email 里关掉「Allow new users to sign up」，防止别人注册。
+4. Project Settings → API，复制 Project URL 和 anon public key，填进 `assets/config.js`：
+   ```js
+   SUPABASE_URL: 'https://xxxx.supabase.co',
+   SUPABASE_ANON_KEY: 'eyJ...',
+   ```
+5. 提交并推送，GitHub Pages 自动更新。打开站点，右上角出现「已连接 Supabase」即可。
+
+anon key 放在公开仓库里是安全的：真正的权限由数据库的行级安全策略（RLS）控制，匿名用户只能读。
+
+### 2.3 保活（可选）
+
+Supabase 免费项目 **7 天无访问会被暂停**（在控制台点一下即可恢复）。站点有访客时本身就算活跃；想让它一直在线，可以在仓库里加一个每天访问一次数据接口的 GitHub Actions 定时任务：
+
+- 本地已有现成文件 `.github/workflows/keepalive.yml`（**尚未推送到仓库**：GitHub 要求 token 具备 `workflow` 权限才能写入该目录）。
+- 启用方式二选一：在 GitHub 网页上新建这个文件（内容复制本地那份），或本地执行 `gh auth refresh -s workflow` 后再推送。
+- 启用后在仓库 Settings → Secrets and variables → Actions 添加 `SUPABASE_URL`、`SUPABASE_ANON_KEY`（与 `config.js` 相同）。公开仓库的 Actions 免费。
+
+---
+
+## 3. 功能
+
+- 列表：卡片网格，显示包装盒照片、比例、类别、机型、厂商、航司、注册号、特殊涂装标签
+- 筛选：关键词（机型 / 航司 / 注册号 / 涂装 / 厂商 / 故事 / 编号）、类别、比例、厂商、仅特殊涂装；排序（最新入库 / 入库顺序 / 比例 / 厂商）
+- 详情：全部字段 + 故事
+- 新增 / 编辑 / 删除（需登录）
+- 录入时比例、厂商都有预设下拉，也**可以直接手输**；预设改 `assets/presets.js` 即可
+- 统计：总数、各比例数量、特殊涂装数量
+- 导出 JSON 备份（不含照片文件，只含照片路径）
+
+### 字段
+
+必填只有三项：**类别、比例、厂商**。
+
+| 字段 | 说明 |
+|---|---|
+| 收藏编号 | 自动生成，如 `PMA-0001` |
+| 类别 | 客机 / 军机 / 其他 |
+| 比例 | 预设 1:72 / 1:48 / 1:200 / 1:400 / 1:500 / 1:100 / 1:144 / 1:250 / 1:350 / 1:32 / 1:24，可自定义 |
+| 厂商 | 预设见 `assets/presets.js`，可自定义 |
+| 机型 | 如 `A350-900`、`F-16C` |
+| 航司 / 运营方 | 客机填航司，军机填国家或部队 |
+| 注册号 | 如 `B-18916` |
+| 涂装 | 常规或特殊涂装名称 |
+| 特殊涂装 | 布尔标记，用于筛选 |
+| 特殊价值与故事 | 长文本 |
+| 货号 / 备注 | 选填 |
+| 包装盒照片 | 一张 |
+
+---
+
+## 4. 照片与成本
+
+**关键是在浏览器里先压缩再上传。** 上传时把照片压到长边 1600px 的 WebP（质量 80），另存一张 480px 缩略图给列表用；原图不上传、不备份。
+
+按 300 架估算：
+
+| 方式 | 单张 | 总量 |
 |---|---|---|
-| 1 | 界面简洁清晰，不用太好看 | 单页列表 + 详情页 + 新增表单；手机优先；不做动画和装饰 |
-| 2 | 录入时选比例、厂商，保留自定义输入 | 比例、厂商都是"预设下拉 + 可手动输入"；预设存成一份可随时编辑的清单文件 |
-| 3 | 航司、注册号、彩绘/特殊涂装、特殊价值与故事 | 见第 3 节字段表；故事用长文本 |
-| 4 | 参考同类项目 | 见第 1 节 |
-| 5 | 每架 1–3 张照片，成本要低 | 见第 4 节：前端压缩 + 免费额度存储，测算成本为 0 |
+| 手机原图直接上传 | 3–5 MB | 0.9–1.5 GB |
+| **压缩后（本项目）** | 约 150–300 KB（缩略图约 30 KB） | 约 60–90 MB |
 
----
+免费额度对比：
 
-## 3. 字段设计（草案）
-
-**必填只有三项**：比例、类别、厂商。其余选填，保证录入不卡壳。
-
-| 字段 | 说明 | 备注 |
+| 方案 | 免费额度 | 备注 |
 |---|---|---|
-| 收藏编号 | 自动生成，如 `PMA-0001` | 方便线下对应 |
-| 比例 | 预设 `1:72 / 1:48 / 1:200 / 1:400 / 1:500`，另预置 `1:100 / 1:144 / 1:350`；可自定义 | 必填 |
-| 类别 | 客机 / 军机 / 其他 | 必填；决定厂商预设分组 |
-| 厂商 | 预设清单见 3.1；不在清单里直接手输 | 必填 |
-| 机型 | 如 `A350-900`、`B737-800`、`F-16C` | 选填，强烈建议填 |
-| 航司 / 运营方 | 客机填航司；军机填国家或部队 | 选填 |
-| 注册号 | 如 `B-18916`、`N855VA` | 选填 |
-| 涂装 | 常规涂装 / 特殊涂装名称（如 `Star Alliance`、`Retro Livery`） | 选填 |
-| 是否特殊涂装 | 布尔标记，便于筛选 | 选填 |
-| 特殊价值与故事 | 长文本：为什么收这架、背后的航班/事件/人物、绝版情况 | 选填 |
-| 照片 | 1–3 张 | 见第 4 节 |
-| 货号 | 厂商货号，如 `G2AFR1234` | 选填 |
-| 购入信息 | 日期 / 来源 / 价格 | 选填，论坛表格里都有，建议保留 |
-| 备注 | 盒况、支架、瑕疵等 | 选填 |
+| [Supabase Free](https://supabase.com/pricing)（本项目采用） | 1 GB 存储 · 5 GB 出站流量 · 500 MB 数据库 | 7 天无访问会暂停 |
+| [Cloudflare R2](https://developers.cloudflare.com/r2/pricing/) | 10 GB 存储，出站流量免费 | 需自己写上传接口 |
+| [Vercel Blob](https://vercel.com/docs/vercel-blob/usage-and-pricing) | Hobby 含 1 GB | 与 Next.js 集成方便 |
+| GitHub 仓库 | 建议 < 1 GB，单文件 < 100 MB | 照片要走 git，不适合手机随时录 |
 
-**功能面**：列表（网格 / 表格切换）· 筛选（比例 / 厂商 / 类别 / 航司 / 特殊涂装 / 关键词）· 详情页 · 新增与编辑 · 简单统计（各比例、各厂商数量）· 导出备份（CSV/JSON）。
-
-### 3.1 厂商预设清单（待确认，可增删）
-
-客机（1:400 / 1:200 / 1:500 为主）：
-
-> GeminiJets（Gemini200）· Phoenix Models · NG Models · JC Wings · Aviation400 · Herpa · Magic Model · Panda Model · Hogan Wings · AeroClassics · InFlight200 · Western Models · Flight Miniatures · Dragon Wings（已停产）· Big Bird · Wooster · Sky400 · Netmodels · LIDUN · ZY Toys
-
-军机（1:72 / 1:48 / 1:200）：
-
-> Hobby Master · Calibre Wings · Century Wings · JC Wings · GeminiJets · InFlight · Herpa · Corgi Aviation Archive · Oxford Diecast
-
-说明：JC Wings、GeminiJets、Herpa、InFlight 同时做客机和军机，所以预设按"类别"分组展示，而不是硬性绑定比例。清单存成一个 JSON 文件，随时改；不在清单里的厂商走自定义输入，不会被拦住。
+压缩到 60–90 MB 之后，以上任一方案的实际花费都是 0。
 
 ---
 
-## 4. 照片方案与成本（重点）
+## 5. 厂商预设
 
-### 4.1 先算容量
+完整核查版（含来源链接）在 `docs/`：
 
-按 300 架、平均 2 张、共 600 张估算：
+- 客机：[docs/brands-airliners.md](docs/brands-airliners.md)
+- 军机：[docs/brands-military.md](docs/brands-military.md)
 
-| 方式 | 单张 | 总量 | 结论 |
-|---|---|---|---|
-| 手机原图直接上传 | 3–5 MB | 1.8–3 GB | 超出多数免费额度，流量也贵 |
-| **前端压缩后上传**（长边 1600px、WebP、质量约 80） | 150–300 KB | 90–180 MB | 所有方案都够用 |
+调研（2026-12-31）的几个要点：
 
-所以成本控制的关键不是选哪家存储，而是**在浏览器里先压缩再上传**（可用 `browser-image-compression` 这类成熟库，微信小程序侧对应 `wx.compressImage`）。顺带去掉 EXIF 里的位置信息。
-
-### 4.2 存储选型对比
-
-| 方案 | 免费额度 | 成本 | 优点 | 缺点 |
-|---|---|---|---|---|
-| GitHub 仓库 + GitHub Pages | 仓库建议 < 1 GB，单文件 < 100 MB | 0 | 最简单，无后端，天然备份 | 新增照片要走 git 或网页上传，手机上随时录入不方便 |
-| [Supabase Free](https://supabase.com/pricing) | 1 GB 文件存储 · 5 GB 出站流量 · 500 MB 数据库 | 0 | 数据库 + 存储 + 登录一体，手机随时录入 | **免费项目 7 天无活动会被暂停**，需要定时唤醒或接受休眠 |
-| [Cloudflare R2 Free](https://developers.cloudflare.com/r2/pricing/) | 10 GB 存储，**出站流量免费** | 0 | 额度最大，流量不花钱 | 国内访问速度一般，需要自己写上传接口 |
-| [Vercel Blob Hobby](https://vercel.com/docs/vercel-blob/usage-and-pricing) | 含 1 GB | 0 | 与 Next.js 集成最省事 | 超出后按量计费 |
-| 阿里云 OSS / 自有服务器 | 按量 | 极低（百 MB 级几乎可忽略） | 国内访问最快，可绑已备案域名 | 需要备案和运维 |
-
-压缩到 90–180 MB 之后，**以上任一方案的实际花费都是 0**。
-
-### 4.3 照片功能要点
-
-1. 每架最多 3 张，超出即拒绝；删除藏品时同步删除照片。
-2. 上传前在浏览器压缩：长边 1600px、WebP、质量 80 左右；保留一份原图与否待定。
-3. 服务端再校验一次：必须是图片、限制大小、重编码（去掉 EXIF）。
-4. 列表页只用缩略图（可再压到 400px 一档），省流量。
-5. 存储桶默认私有，通过应用读取；避免公开桶被爬。
+- **1:400 现在是「代工 + 换牌」生态**：Panda Model、HX、JC、NG、AeroClassics 的模具被 C Model、Patriot、V1:400、Z2、CW、Apollo、Kylin 等小品牌大量复用。所以预设里保留了很多你没听过的小牌子 —— 它们往往就是同一套模具换个盒子。
+- **1:500 基本只剩 Herpa** 在产（StarJets、Sky500、Aero500、Inflight500、Netmodels 500 均已停产）。
+- **Century Wings 已停产**：官方 2025 年 12 月宣布终止生产，官网 2026 年 2 月底关闭。预设里仍然保留，方便录已有的老藏品。
+- **Witty Wings / Sky Guardians 已停产**（中国工厂关闭）；**GeminiJets 的 1:72 军机线（GeminiACES）已停产**，现役军机线是 1:400 GeminiMACS 和 1:200 Gemini200。
+- **Hobby Master 的比例比想象多**：1:72、1:48、1:32、1:144、1:200（HL 前缀）、1:72 地面车辆（HG 前缀）。
+- **国内军机品牌已成气候**：中航工业（AVIC）官方授权 1:72 / 1:48、AF1（苏州）、Craft Studio、Terebo。
+- 预设**只收压铸（合金）成品**。塑料卡扣式（Hogan Wings、Wooster、Flight Miniatures、Long Prosper、Skymarks）和树脂打印（3D Design Deck）没有放进预设，需要时自己加到 `assets/presets.js`；塑料拼装厂商（Tamiya、Trumpeter、Academy、Meng 等）放在军机分组末尾，不收拼装模型就删掉那一组。
 
 ---
 
-## 5. 技术路线建议（待确认）
+## 6. 同类项目调研
 
-**建议先做响应式网站（手机浏览器可"添加到主屏幕"），暂不做小程序。** 理由：
+没有现成可直接用的方案：社区库是「商品目录」视角、字段多、会员付费；个人自建项目都绑定了作者自己的习惯。
 
-- 个人主体小程序需要单独备案、类目受限、后端域名必须已 ICP 备案（[微信小程序备案说明](https://developers.weixin.qq.com/minigame/product/record/record_faq.html)），链路长；
-- 网站打开即用，零审核，零成本，改起来快；手机端体验用 PWA 补齐即可。
-
-三个候选方案：
-
-| 方案 | 组成 | 适合 | 成本 |
-|---|---|---|---|
-| A. 零后端 | 静态页面（GitHub Pages）+ 数据存仓库 JSON + 照片存仓库 | 藏品量不大、只在自己电脑上录入 | 0 |
-| B. 轻后端（推荐） | 静态前端 + Supabase（数据库 + Storage） | 想在手机上随时录入、随时查 | 0，需处理 7 天休眠 |
-| C. 自托管 | 前端 + 自有服务器/OSS + 已备案域名 | 已有服务器和域名、后面想加小程序 | 极低 |
+| 项目 | 借鉴了什么 |
+|---|---|
+| [MADB](https://www.modelaircraftdatabase.com/about/database) | 字段定义：Scale / Brand / Series / Item Number / Operator / Registration / Name |
+| [NeFlben/Aero（Hangar）](https://github.com/NeFlben/Aero) | 预设字典与藏品数据分离；图片重编码、剥掉 EXIF |
+| [markt1600/planetracker](https://github.com/markt1600/planetracker) | 目录与个人藏品分开存；**反面教训**：用付费视觉模型识别照片，有持续成本 |
+| [zz0320/plane-spotter-bot](https://github.com/zz0320/plane-spotter-bot) | 字段清单贴合实际：厂牌、比例、航司、机型、注册号、涂装、货号、盒况 |
+| [real-hh-mm（HANGAR 022）](https://github.com/19703328985-coder/real-hh-mm) | 中文语境的字段：自动收藏编号、收藏故事、特别收藏标记 |
+| [Diecast Aircraft Forum 表格](https://www.diecastaircraftforum.com/1-400-scale-model-aircraft/11744-spreadsheet-update-time-again.html) | 老玩家用 Excel 维护的字段清单 |
 
 ---
 
-## 6. 待确认的问题
+## 7. 目录结构
 
-1. 形态：先做网站，还是一定要小程序？（建议先网站）
-2. 可见性：仓库是 public 的，藏品数据要不要公开？是否需要登录才能看？
-3. 是否需要账号体系（自己一个人用，还是想给别人看）？
-4. 照片是否保留原图备份，还是只存压缩版？
-5. 厂商预设清单（第 3.1 节）有没有要增删的？
-6. 是否需要导入 / 导出 Excel（从现有表格迁移）？
+```
+index.html                    页面骨架
+assets/style.css              样式（尽量朴素）
+assets/config.js              Supabase 地址与 anon key（接入时填）
+assets/presets.js             比例 / 厂商预设清单（改这里就能增删）
+assets/data.js                数据层：Supabase 适配 + 本地演示模式
+assets/app.js                 界面逻辑：列表、筛选、详情、表单、照片压缩
+vendor/supabase.js            Supabase 客户端（本地副本，不依赖 CDN）
+supabase/schema.sql           建表、RLS 策略、照片存储桶
+docs/brands-airliners.md      客机厂商核查版清单
+docs/brands-military.md       军机厂商核查版清单
+.github/workflows/keepalive.yml  防止 Supabase 免费项目休眠（本地已有，尚未推送）
+```
+
+无构建步骤、无依赖安装：改完文件直接提交即可。
 
 ---
 
-## 7. 参考资料
+## 8. 待确认
 
-- [MADB Database Guide（字段定义）](https://www.modelaircraftdatabase.com/about/database)
-- [MADB App 介绍（Google Play）](https://play.google.com/store/apps/details?id=app.keros.madb)
-- [hobbyDB 介绍](https://www.hobbydb.com/help/about-hobbydb/an-introduction)
-- [NeFlben/Aero（Hangar）](https://github.com/NeFlben/Aero)
-- [markt1600/planetracker（Ethan's Hangar）](https://github.com/markt1600/planetracker)
-- [zz0320/plane-spotter-bot](https://github.com/zz0320/plane-spotter-bot)
-- [19703328985-coder/real-hh-mm（HANGAR 022）](https://github.com/19703328985-coder/real-hh-mm)
-- [Diecast Aircraft Forum：1:400 收藏表格字段](https://www.diecastaircraftforum.com/1-400-scale-model-aircraft/11744-spreadsheet-update-time-again.html)
-- [Model Airliner Forum：如何编目你的收藏](https://modelairlinerforum.com/threads/how-do-you-catalog-your-models-do-you-start-to-forget-some-models-you-have-with-the-growing-of-your-fleet.3926/)
-- [Supabase 定价](https://supabase.com/pricing) · [Cloudflare R2 定价](https://developers.cloudflare.com/r2/pricing/) · [Vercel Blob 定价](https://vercel.com/docs/vercel-blob/usage-and-pricing)
-- [browser-image-compression（浏览器端压缩）](https://www.npmjs.com/package/browser-image-compression)
+1. 你原话里的「**dw**」是哪个厂商？目前清单里没有对应品牌（猜测是 Dragon Wings，已按 Dragon Wings 收录）。
+2. 「**LIDUN 力顿**」查不到任何压铸客机模型品牌的证据，只找到同名的阀门、家具品牌。是否指 **Limox Wings**（德国，Hogan 更名）或 **Long Prosper**？Limox Wings 已进预设。
+3. 是否收藏塑料卡扣式或拼装模型？需要的话把对应厂商加进预设。

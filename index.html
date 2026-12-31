@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>飞机模型藏品档案</title>
+  <meta name="description" content="个人飞机模型藏品档案：比例、厂商、航司、注册号、涂装、故事与包装盒照片。">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div id="error-banner" class="banner danger" hidden></div>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <h1>飞机模型藏品档案</h1>
+      <div class="topbar-actions">
+        <span id="mode-badge" class="badge" hidden></span>
+        <span id="user-email" class="muted" hidden></span>
+        <button id="btn-login" class="btn" hidden>登录</button>
+        <button id="btn-logout" class="btn" hidden>退出</button>
+        <button id="btn-add" class="btn primary" hidden>新增藏品</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="mode-banner" class="banner warn" hidden></div>
+
+  <main class="wrap">
+    <section class="filters" aria-label="筛选">
+      <input id="f-q" type="search" placeholder="搜索机型 / 航司 / 注册号 / 涂装 / 厂商 / 故事" autocomplete="off">
+      <select id="f-category" aria-label="类别"></select>
+      <select id="f-scale" aria-label="比例"></select>
+      <select id="f-brand" aria-label="厂商"></select>
+      <label class="check"><input type="checkbox" id="f-special"> 仅特殊涂装</label>
+      <select id="f-sort" aria-label="排序">
+        <option value="seq-desc">最新入库</option>
+        <option value="seq-asc">入库顺序</option>
+        <option value="scale">按比例</option>
+        <option value="brand">按厂商</option>
+      </select>
+      <button id="f-reset" class="btn">重置</button>
+    </section>
+
+    <p id="stats" class="stats"></p>
+
+    <section id="list" class="grid" aria-live="polite"></section>
+    <p id="empty" class="empty" hidden></p>
+  </main>
+
+  <footer class="wrap footer">
+    <span id="footer-note"></span>
+    <button id="btn-export" class="btn link">导出 JSON 备份</button>
+  </footer>
+
+  <!-- 详情 -->
+  <dialog id="detail-dialog">
+    <article id="detail-body"></article>
+    <div class="dialog-actions">
+      <button id="detail-edit" class="btn" hidden>编辑</button>
+      <button id="detail-delete" class="btn danger" hidden>删除</button>
+      <button class="btn" data-close="detail-dialog">关闭</button>
+    </div>
+  </dialog>
+
+  <!-- 新增 / 编辑 -->
+  <dialog id="form-dialog">
+    <form id="model-form" method="dialog">
+      <h2 id="form-title">新增藏品</h2>
+      <input type="hidden" id="form-id">
+
+      <div class="row">
+        <label>类别 <span class="req">*</span>
+          <select id="form-category" required></select>
+        </label>
+        <label>比例 <span class="req">*</span>
+          <input id="form-scale" list="scale-list" required placeholder="如 1:400">
+        </label>
+      </div>
+
+      <div class="row">
+        <label>厂商 <span class="req">*</span>
+          <input id="form-brand" list="brand-list" required placeholder="选择或直接输入">
+        </label>
+        <label>机型
+          <input id="form-type" placeholder="如 A350-900 / F-16C">
+        </label>
+      </div>
+
+      <div class="row">
+        <label>航司 / 运营方
+          <input id="form-operator" placeholder="客机填航司，军机填国家或部队">
+        </label>
+        <label>注册号
+          <input id="form-registration" placeholder="如 B-18916">
+        </label>
+      </div>
+
+      <div class="row">
+        <label>涂装
+          <input id="form-livery" placeholder="如 Star Alliance / Retro Livery">
+        </label>
+        <label>货号
+          <input id="form-item-no" placeholder="厂商货号，可留空">
+        </label>
+      </div>
+
+      <label class="check"><input type="checkbox" id="form-special"> 特殊涂装</label>
+
+      <label>特殊价值与故事
+        <textarea id="form-story" rows="4" placeholder="为什么收这架、背后的航班或事件、是否绝版……"></textarea>
+      </label>
+
+      <label>备注
+        <input id="form-note" placeholder="盒况、支架、瑕疵等，可留空">
+      </label>
+
+      <label>包装盒照片（一张）
+        <input id="form-photo" type="file" accept="image/*">
+      </label>
+      <div id="form-photo-preview" class="photo-preview"></div>
+      <label class="check"><input type="checkbox" id="form-photo-clear"> 删除现有照片</label>
+      <p id="form-photo-hint" class="muted small"></p>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close="form-dialog">取消</button>
+        <button type="submit" id="form-submit" class="btn primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 登录 -->
+  <dialog id="login-dialog">
+    <form id="login-form" method="dialog">
+      <h2>登录</h2>
+      <p class="muted small">登录后才能新增、编辑和删除藏品。浏览不需要登录。</p>
+      <label>邮箱 <input id="login-email" type="email" required autocomplete="username"></label>
+      <label>密码 <input id="login-password" type="password" required autocomplete="current-password"></label>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close="login-dialog">取消</button>
+        <button type="submit" class="btn primary">登录</button>
+      </div>
+    </form>
+  </dialog>
+
+  <datalist id="scale-list"></datalist>
+  <datalist id="brand-list"></datalist>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/presets.js"></script>
+  <script src="assets/data.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
